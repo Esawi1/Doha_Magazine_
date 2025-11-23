@@ -35,31 +35,80 @@ async def submit_feedback(request: FeedbackRequest):
     Submit feedback on a chat response.
     
     - Updates feedback directly in the message
+    - Updates feedback statistics
+    - Verifies the update was saved to Cosmos DB
     """
     try:
         print(f"[API] Received feedback request: session={request.session_id}, message={request.message_id}, rating={request.rating}")
         
         storage = get_storage_service()
         
-        if not storage._messages_container:
+        if not storage or not storage._messages_container:
             print("[API] ERROR: Messages container not available")
             raise HTTPException(status_code=500, detail="Storage not available")
         
         # Use save_feedback method which updates both message and statistics
         print(f"[API] Calling save_feedback with session_id={request.session_id}, message_id={request.message_id}, rating={request.rating}")
-        feedback_id = storage.save_feedback(session_id=request.session_id,message_id=request.message_id,rating=request.rating)
+        feedback_id = storage.save_feedback(
+            session_id=request.session_id,
+            message_id=request.message_id,
+            rating=request.rating
+        )
         
         print(f"[API] save_feedback returned: {feedback_id}")
         
-        if feedback_id:
-            print(f"[API] SUCCESS: Feedback updated successfully with ID: {feedback_id}")
-            return {"status": "success", "message": "Feedback updated successfully", "feedback_id": feedback_id}
-        else:
+        if not feedback_id:
             print(f"[API] ERROR: Failed to update feedback - save_feedback returned empty string")
             raise HTTPException(status_code=500, detail="Failed to update feedback - message not found or update failed")
+        
+        # Verify the feedback was actually saved to Cosmos DB
+        try:
+            print(f"[API] Verifying feedback was saved to Cosmos DB...")
+            session_doc = storage._messages_container.read_item(
+                item=request.session_id,
+                partition_key=request.session_id
+            )
+            messages = session_doc.get("messages", [])
             
+            # Find the message and verify feedback
+            feedback_found = False
+            for msg in messages:
+                if msg.get("id") == request.message_id:
+                    saved_feedback = msg.get("feedback")
+                    if saved_feedback == request.rating:
+                        feedback_found = True
+                        print(f"[API] VERIFIED: Feedback '{saved_feedback}' saved correctly in Cosmos DB")
+                    else:
+                        print(f"[API] WARNING: Feedback mismatch - expected '{request.rating}', found '{saved_feedback}'")
+                    break
+            
+            if not feedback_found:
+                print(f"[API] WARNING: Message {request.message_id} not found in session after save")
+            
+            # Verify statistics were updated
+            stats = session_doc.get("feedback_statistics", {})
+            if stats:
+                print(f"[API] VERIFIED: Statistics updated in Cosmos DB: {stats}")
+            else:
+                print(f"[API] WARNING: Statistics not found in session document")
+                
+        except Exception as verify_error:
+            print(f"[API] WARNING: Could not verify feedback save: {str(verify_error)}")
+            # Don't fail the request if verification fails, but log it
+        
+        print(f"[API] SUCCESS: Feedback updated successfully with ID: {feedback_id}")
+        return {
+            "status": "success", 
+            "message": "Feedback updated successfully", 
+            "feedback_id": feedback_id
+        }
+            
+    except HTTPException:
+        raise  # Re-raise HTTP exceptions
     except Exception as e:
         print(f"[API] EXCEPTION: {str(e)}")
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Feedback error: {str(e)}")
 
 

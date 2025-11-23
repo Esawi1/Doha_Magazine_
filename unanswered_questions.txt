@@ -322,3 +322,147 @@ Metadata:
   - llm_says_cant_answer: True
 ================================================================================
 
+
+================================================================================
+Timestamp: 2025-11-13 11:26:01 UTC
+Session ID: 8c2d189c-a134-4f3d-b2e2-069e8c83214c
+Question: ما آخر المقالات عن الثقافة
+Reason: no_results
+Metadata:
+  - avg_score: 0
+  - retrieval_count: 0
+  - enhanced_query: ما آخر المقالات عن الثقافة
+  - has_sources: False
+  - search_error: None
+  - is_related: True
+  - llm_says_cant_answer: True
+================================================================================
+
+
+================================================================================
+Timestamp: 2025-11-13 13:18:55 UTC
+Session ID: test-session-456
+Question: ما هي آخر المقالات في مجلة الدوحة؟
+Reason: no_results
+Metadata:
+  - avg_score: 0
+  - retrieval_count: 0
+  - enhanced_query: ما هي آخر المقالات في مجلة الدوحة؟
+  - has_sources: False
+  - search_error: None
+  - is_related: True
+  - llm_says_cant_answer: True
+================================================================================
+
+
+================================================================================
+Timestamp: 2025-11-13 13:19:45 UTC
+Session ID: 4fceb6cb-f37a-47af-bc01-247b4122ea92
+Question: "ما هي آخر المقالات في مجلة الدوحة؟
+Reason: no_results
+Metadata:
+  - avg_score: 0
+  - retrieval_count: 0
+  - enhanced_query: اهلا بك "ما هي آخر المقالات في مجلة الدوحة؟
+  - has_sources: False
+  - search_error: None
+  - is_related: True
+  - llm_says_cant_answer: True
+================================================================================
+
+
+================================================================================
+Timestamp: 2025-11-13 13:23:55 UTC
+Session ID: c4436da0-cc14-47da-bb72-5aacf61fe876
+Question: ما آخر المقالات عن الثقافة
+Reason: no_results
+Metadata:
+  - avg_score: 0
+  - retrieval_count: 0
+  - enhanced_query: ما آخر المقالات عن الثقافة
+  - has_sources: False
+  - search_error: None
+  - is_related: True
+  - llm_says_cant_answer: True
+================================================================================
+
+
+================================================================================
+Timestamp: 2025-11-16 08:50:03 UTC
+Session ID: c5de80b3-53e2-436f-a313-a597f60ad4d1
+Question: ما آخر المقالات عن الثقافة
+Reason: no_results
+Metadata:
+  - avg_score: 0
+  - retrieval_count: 0
+  - enhanced_query: ما آخر المقالات عن الثقافة
+  - has_sources: False
+  - search_error: None
+  - is_related: True
+  - llm_says_cant_answer: True
+================================================================================
+
+
+================================================================================
+Timestamp: 2025-11-16 09:04:34 UTC
+Session ID: ea047438-1299-4af4-aeb2-99f65e9b6f9b
+Question: ما آخر المقالات عن الثقافة
+Reason: no_results
+Metadata:
+  - avg_score: 0
+  - retrieval_count: 0
+  - enhanced_query: ما آخر المقالات عن الثقافة
+  - has_sources: False
+  - search_error: None
+  - is_related: True
+  - llm_says_cant_answer: True
+================================================================================
+
+
+================================================================================
+Timestamp: 2025-11-17 13:16:25 UTC
+Session ID: 66ea405e-d32b-4b43-8735-f0f59fbf3c28
+Question: ما آخر المقالات عن الثقافة
+Reason: no_results
+Metadata:
+  - avg_score: 0
+  - retrieval_count: 0
+  - enhanced_query: ما آخر المقالات عن الثقافة
+  - has_sources: False
+  - search_error: None
+  - is_related: True
+  - llm_says_cant_answer: True
+================================================================================
+
+
+================================================================================
+Timestamp: 2025-11-19 12:37:09 UTC
+Session ID: cff4e4a0-14e7-4929-ab62-2db83c2aebdc
+Question: ما آخر المقالات عن الثقافة
+Reason: no_results
+Metadata:
+  - avg_score: 0
+  - retrieval_count: 0
+  - enhanced_query: ما آخر المقالات عن الثقافة
+  - has_sources: False
+  - search_error: None
+  - is_related: True
+  - llm_says_cant_answer: True
+================================================================================
+
+
+================================================================================
+Timestamp: 2025-11-23 10:57:06 UTC
+Session ID: 5bea4f78-5c12-43f5-8556-c58c836f7cb6
+Question: "title": "استاد خليفة الدوليّ.. عراقة، حداثة واستدامة",
+Reason: no_results
+Metadata:
+  - avg_score: 0
+  - retrieval_count: 0
+  - enhanced_query: كيف حالك "title": "استاد خليفة الدوليّ.. عراقة، حداثة واستدامة",
+  - has_sources: False
+  - search_error: None
+  - is_related: True
+  - llm_says_cant_answer: True
+================================================================================
+

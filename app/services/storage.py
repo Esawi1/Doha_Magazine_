@@ -203,7 +203,7 @@ class StorageService:
             
             print(f"[FEEDBACK_UPDATE] Found {len(messages)} messages in session")
             
-            for i, msg in enumerate[Any](messages):
+            for i, msg in enumerate(messages):
                 msg_id = msg.get('id', 'no-id')
                 msg_role = msg.get('role', 'unknown')
                 current_feedback = msg.get('feedback', 'no-field')
@@ -345,9 +345,24 @@ class StorageService:
             
             # Update session document with statistics
             session_doc["feedback_statistics"] = statistics
-            self._messages_container.upsert_item(body=session_doc)
+            try:
+                self._messages_container.upsert_item(body=session_doc)
+                print(f"[+] Updated feedback statistics for session {session_id}: {statistics}")
+                
+                # Verify the statistics were saved
+                verify_doc = self._messages_container.read_item(
+                    item=session_id,
+                    partition_key=session_id
+                )
+                saved_stats = verify_doc.get("feedback_statistics", {})
+                print(f"[+] Verified statistics saved: {saved_stats}")
+                
+            except Exception as e:
+                print(f"[!] Failed to save feedback statistics to Cosmos DB: {str(e)}")
+                import traceback
+                traceback.print_exc()
+                raise  # Re-raise to ensure we know if this fails
             
-            print(f"[+] Updated feedback statistics for session {session_id}: {statistics}")
             return statistics
             
         except Exception as e:
@@ -509,18 +524,133 @@ class StorageService:
         Returns:
             Message ID if successful, empty string otherwise
         """
+        if not self._messages_container:
+            print("[!] SAVE_FEEDBACK: Cosmos DB not available")
+            return ""
+        
         print(f"[*] SAVE_FEEDBACK: Starting feedback save for session={session_id}, message={message_id}, rating={rating}")
         
-        # Update the specific message feedback
-        success = self.update_message_feedback(session_id, message_id, rating)
-        if success:
-            print(f"[+] SAVE_FEEDBACK: Message feedback updated successfully, now updating statistics")
-            # Update overall feedback statistics
-            statistics = self.update_feedback_statistics(session_id)
-            print(f"[+] SAVE_FEEDBACK: Statistics updated: {statistics}")
-            return message_id  # Return message ID as feedback ID
-        else:
-            print(f"[!] SAVE_FEEDBACK: Failed to update message feedback")
+        try:
+            # Step 1: Read the current session document
+            print(f"[*] SAVE_FEEDBACK: Reading session document...")
+            session_doc = self._messages_container.read_item(
+                item=session_id,
+                partition_key=session_id
+            )
+            
+            messages = session_doc.get("messages", [])
+            print(f"[*] SAVE_FEEDBACK: Found {len(messages)} messages in session")
+            
+            # Step 2: Find and update the specific message
+            message_found = False
+            for i, msg in enumerate(messages):
+                msg_id = msg.get('id', '')
+                msg_role = msg.get('role', '')
+                
+                if msg_id == message_id:
+                    if msg_role == "assistant":
+                        print(f"[*] SAVE_FEEDBACK: Found target message at index {i}, updating feedback from '{msg.get('feedback')}' to '{rating}'")
+                        msg["feedback"] = rating
+                        message_found = True
+                        print(f"[*] SAVE_FEEDBACK: Message updated in memory")
+                        break
+                    else:
+                        print(f"[!] SAVE_FEEDBACK: Cannot update feedback for non-assistant message (role={msg_role})")
+                        return ""
+            
+            if not message_found:
+                print(f"[!] SAVE_FEEDBACK: Message {message_id} not found in session")
+                print(f"[!] SAVE_FEEDBACK: Available message IDs: {[m.get('id') for m in messages]}")
+                return ""
+            
+            # Step 3: Calculate statistics BEFORE saving (so we have the updated feedback)
+            print(f"[*] SAVE_FEEDBACK: Calculating statistics with updated feedback...")
+            positive_count = 0
+            negative_count = 0
+            null_count = 0
+            total_assistant_messages = 0
+            
+            for msg in messages:
+                if msg.get("role") == "assistant":
+                    total_assistant_messages += 1
+                    feedback = msg.get("feedback")
+                    
+                    if feedback == "up":
+                        positive_count += 1
+                    elif feedback == "down":
+                        negative_count += 1
+                    elif feedback is None:
+                        if "feedback" in msg:
+                            null_count += 1
+            
+            # Calculate overall feedback
+            if total_assistant_messages > 0:
+                positive_ratio = positive_count / total_assistant_messages
+                negative_ratio = negative_count / total_assistant_messages
+                
+                if positive_ratio > negative_ratio and positive_ratio > 0.3:
+                    overall_feedback = "positive"
+                elif negative_ratio > positive_ratio and negative_ratio > 0.3:
+                    overall_feedback = "negative"
+                else:
+                    overall_feedback = "neutral"
+            else:
+                overall_feedback = "no_feedback"
+            
+            statistics = {
+                "positive": positive_count,
+                "negative": negative_count,
+                "null": null_count,
+                "total_assistant_messages": total_assistant_messages,
+                "positive_ratio": positive_count / total_assistant_messages if total_assistant_messages > 0 else 0,
+                "negative_ratio": negative_count / total_assistant_messages if total_assistant_messages > 0 else 0,
+                "overall_feedback": overall_feedback,
+                "last_updated": datetime.utcnow().isoformat()
+            }
+            
+            print(f"[*] SAVE_FEEDBACK: Calculated statistics: {statistics}")
+            
+            # Step 4: Update the session document with BOTH feedback and statistics
+            session_doc["messages"] = messages
+            session_doc["feedback_statistics"] = statistics
+            session_doc["message_count"] = len(messages)
+            
+            print(f"[*] SAVE_FEEDBACK: Upserting session document with feedback and statistics...")
+            self._messages_container.upsert_item(body=session_doc)
+            print(f"[+] SAVE_FEEDBACK: Session document upserted successfully")
+            
+            # Step 5: Verify the save
+            print(f"[*] SAVE_FEEDBACK: Verifying save...")
+            verify_doc = self._messages_container.read_item(
+                item=session_id,
+                partition_key=session_id
+            )
+            verify_messages = verify_doc.get("messages", [])
+            verify_stats = verify_doc.get("feedback_statistics", {})
+            
+            # Verify feedback
+            for msg in verify_messages:
+                if msg.get("id") == message_id:
+                    saved_feedback = msg.get("feedback")
+                    if saved_feedback == rating:
+                        print(f"[+] SAVE_FEEDBACK: VERIFIED - Feedback '{saved_feedback}' saved correctly")
+                    else:
+                        print(f"[!] SAVE_FEEDBACK: WARNING - Feedback mismatch! Expected '{rating}', found '{saved_feedback}'")
+                    break
+            
+            # Verify statistics
+            if verify_stats:
+                print(f"[+] SAVE_FEEDBACK: VERIFIED - Statistics saved: {verify_stats}")
+            else:
+                print(f"[!] SAVE_FEEDBACK: WARNING - Statistics not found in saved document")
+            
+            print(f"[+] SAVE_FEEDBACK: Successfully saved feedback and statistics")
+            return message_id
+            
+        except Exception as e:
+            print(f"[!] SAVE_FEEDBACK: Exception occurred: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return ""
     
     def get_unanswered_queries(self, limit: int = 50) -> List[Dict]:

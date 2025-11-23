@@ -42,6 +42,12 @@ class Settings:
     COSMOS_CONTAINER_MESSAGES: str = os.environ.get("COSMOS_CONTAINER", "messages")
     COSMOS_CONTAINER_FEEDBACK: str = "feedback"
     
+    # Doha Magazine API
+    DOHA_API_ENDPOINT: str = os.environ.get("DOHA_API_ENDPOINT", "")
+    DOHA_API_USERNAME: str = os.environ.get("DOHA_API_USERNAME", "")
+    DOHA_API_PASSWORD: str = os.environ.get("DOHA_API_PASSWORD", "")
+    DOHA_API_TIMEOUT: int = int(os.environ.get("DOHA_API_TIMEOUT", "30"))
+    USE_DOHA_API: bool = os.environ.get("USE_DOHA_API", "true").lower() == "true"
     
     # App settings
     MAX_TOKENS_CONTEXT: int = 1200

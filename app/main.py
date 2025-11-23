@@ -1,4 +1,6 @@
 """Main FastAPI application for Doha Magazine AI Assistant"""
+import os
+import sys
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -6,6 +8,14 @@ from fastapi.responses import HTMLResponse
 from pathlib import Path
 
 from app.routers import chat
+
+# Fix Windows encoding for Arabic text
+if sys.platform == 'win32':
+    import io
+    if hasattr(sys.stdout, 'buffer'):
+        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+    if hasattr(sys.stderr, 'buffer'):
+        sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
 
 # Create FastAPI app
 app = FastAPI(
@@ -32,16 +42,34 @@ if static_dir.exists():
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
 
+@app.on_event("startup")
+def startup_event():
+    """Check if data files exist and log status"""
+    processed_dir = Path("data/cleaned")
+    input_dir = Path("data/raw")
+    
+    has_processed = processed_dir.exists() and (processed_dir / "latest.json").exists()
+    has_input = input_dir.exists() and (input_dir / "latest.json").exists()
+    
+    if has_processed:
+        print(f"\n[✓] Chatbot ready - Using data from {processed_dir / 'latest.json'}")
+    elif has_input:
+        print(f"\n[✓] Chatbot ready - Using data from {input_dir / 'latest.json'}")
+    else:
+        print(f"\n[!] WARNING: No data files found in data/cleaned/ or data/raw/")
+    print()
+
+
 @app.get("/", response_class=HTMLResponse)
 async def root():
     """Serve the main application page"""
     index_file = static_dir / "index.html"
     if index_file.exists():
-        return HTMLResponse(content=index_file.read_text(encoding="utf-8"))
-
-
-
-
+        try:
+            return HTMLResponse(content=index_file.read_text(encoding="utf-8"))
+        except Exception as e:
+            print(f"[!] Error reading index.html: {e}")
+    
     # Fallback if no frontend is built
     return HTMLResponse(content="""
     <!DOCTYPE html>
